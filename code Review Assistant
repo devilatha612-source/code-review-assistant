@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Review Assistant</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background-color: #f3f4f6;
+      color: #1f2937;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.65rem;
+      color: #111827;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 14px;
+    }
+    label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+    select, textarea {
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    textarea {
+      font-family: "Fira Code", "Courier New", monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      background: #111827;
+      color: #f9fafb;
+    }
+    select:focus, textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background-color: #1d4ed8;
+    }
+    .btn-secondary {
+      background-color: #e5e7eb;
+      color: #111827;
+    }
+    .btn-secondary:hover {
+      background-color: #d1d5db;
+    }
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #e5e7eb;
+      color: #1f2937;
+    }
+    .badge.warn {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .badge.danger {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .badge.ok {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .output-box {
+      padding: 20px;
+      background-color: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      font-size: 0.94rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Code Review Assistant</h1>
+
+    <div class="grid">
+      <div class="field">
+        <label for="language">Language</label>
+        <select id="language">
+          <option value="JavaScript / TypeScript">JavaScript / TypeScript</option>
+          <option value="Python">Python</option>
+          <option value="HTML / CSS">HTML / CSS</option>
+          <option value="Java / C#">Java / C#</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="focusArea">Review Focus</label>
+        <select id="focusArea">
+          <option value="all">Full Check (Bugs, Security & Clean Code)</option>
+          <option value="security">Security & Secrets</option>
+          <option value="readability">Readability & Maintainability</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="codeInput">Paste Your Code Snippet</label>
+      <textarea id="codeInput" rows="12" placeholder="// Paste your code here to run automated checks and generate a PR review summary..."></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" onclick="runReview()">Run Code Review</button>
+      <button class="btn-secondary" onclick="loadSample()">Load Sample Code</button>
+      <button class="btn-secondary" onclick="copyReport()">Copy Review Report</button>
+    </div>
+
+    <div class="summary-bar" id="metricsBar">
+      <span class="badge">Lines: 0</span>
+      <span class="badge">Issues Found: 0</span>
+    </div>
+
+    <div id="output" class="output-box">Paste code above and click "Run Code Review" to inspect potential issues, security risks, and PR checklist items.</div>
+  </div>
+
+  <script>
+    function loadSample() {
+      document.getElementById("language").value = "JavaScript / TypeScript";
+      document.getElementById("codeInput").value = `const apiKey = "sk-live-9876543210secret";
+
+function processUser(user) {
+  // TODO: validate user object properly
+  var data = eval(user.rawInput);
+  if (user.role == "admin") {
+    console.log("Admin access granted:", data);
+    document.getElementById("panel").innerHTML = user.bio;
+  }
+}`;
+    }
+
+    function runReview() {
+      const code = document.getElementById("codeInput").value;
+      const lang = document.getElementById("language").value;
+      const focus = document.getElementById("focusArea").value;
+
+      if (!code.trim()) {
+        document.getElementById("output").textContent = "Please paste a code snippet first.";
+        return;
+      }
+
+      const lines = code.split("\n");
+      const findings = [];
+
+      const rules = [
+        {
+          category: "security",
+          severity: "HIGH",
+          pattern: /(api[_-]?key|secret|password|token)\s*[:=]\s*["'`][^"'`]{6,}["'`]/i,
+          message: "Possible hardcoded secret or API key detected. Move credentials to environment variables."
+        },
+        {
+          category: "security",
+          severity: "HIGH",
+          pattern: /\beval\s*\(/,
+          message: "Avoid using eval() due to arbitrary code execution risks."
+        },
+        {
+          category: "security",
+          severity: "MEDIUM",
+          pattern: /\.innerHTML\s*=/,
+          message: "Direct assignment to innerHTML can introduce XSS vulnerabilities if input is unsanitized; prefer textContent."
+        },
+        {
+          category: "readability",
+          severity: "LOW",
+          pattern: /\bconsole\.log\s*\(/,
+          message: "
